@@ -1,75 +1,83 @@
-# React + TypeScript + Vite
+# MikroTik Captive Portal Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React and TypeScript captive-portal page for the MikroTik ISP billing system.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Reads the hotspot device IP and MAC from `?ip=...&mac=...` URL parameters
+- Loads packages from the portal-management backend
+- Supports `TIME` and `DATA` package limits
+- Creates a portal session and activates the selected package
+- Displays loading, empty, success, and error states
+- Responsive package cards for mobile hotspot clients
 
-## React Compiler
+## Development
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Create a local environment file:
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+cp .env.example .env
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+The default configuration uses the Vite proxy:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+```text
+VITE_API_BASE_URL=/api
+VITE_ROUTER_ID=1
+```
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Start the portal-management backend on port `8091`, then run:
 
+```bash
+npm install
+npm run dev
+```
+
+Open the page with hotspot parameters:
+
+```text
+http://localhost:5173/?ip=10.5.50.20&mac=AA:BB:CC:DD:EE:FF&routerId=1
+```
+
+The `routerId` query parameter overrides `VITE_ROUTER_ID`.
+
+## API Integration
+
+On load, the frontend requests:
+
+```http
+GET /api/packages/router/{routerId}
+```
+
+When the user selects **Buy & Connect**, it creates a pending session:
+
+```http
+POST /api/portal-sessions
+Content-Type: application/json
+
+{
+  "clientIp": "10.5.50.20",
+  "clientMac": "AA:BB:CC:DD:EE:FF",
+  "routerId": 1,
+  "packageId": 1
+}
+```
+
+It then immediately activates it:
+
+```http
+POST /api/portal-sessions/{sessionId}/activate
+```
+
+Activation creates the RouterOS hotspot user with the normalized MAC address as both username and password.
+
+## Payment Note
+
+The current frontend activates a package immediately after session creation because the payment integration is not yet connected. Before production, replace this flow with a verified payment step and call activation only after payment confirmation.
+
+## Build
+
+```bash
+npm run build
+npm run lint
 ```

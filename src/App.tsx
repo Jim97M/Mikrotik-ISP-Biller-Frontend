@@ -1,80 +1,255 @@
+import * as React from "react";
 import "./App.css";
+
+interface Package {
+  id: number;
+  name: string;
+  type: "TIME" | "DATA";
+  limitValue: number;
+  price: number;
+  mikrotikProfile: string;
+  routerId: number;
+}
+
+interface PortalSession {
+  id: number;
+  status: string;
+}
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) || "/api";
+
+function formatLimit(type: Package["type"], limitValue: number) {
+  if (type === "DATA") {
+    if (limitValue >= 1024 ** 3) {
+      const gigabytes = limitValue / 1024 ** 3;
+      return `${gigabytes.toLocaleString(undefined, { maximumFractionDigits: 1 })} GB`;
+    }
+
+    if (limitValue >= 1024 ** 2) {
+      const megabytes = limitValue / 1024 ** 2;
+      return `${megabytes.toLocaleString(undefined, { maximumFractionDigits: 1 })} MB`;
+    }
+
+    return `${limitValue} bytes`;
+  }
+
+  if (limitValue >= 86400) {
+    return `${Math.round(limitValue / 86400)} Day${limitValue >= 172800 ? "s" : ""}`;
+  }
+
+  if (limitValue >= 3600) {
+    const hours = limitValue / 3600;
+    return `${hours.toLocaleString(undefined, { maximumFractionDigits: 1 })} Hour${hours === 1 ? "" : "s"}`;
+  }
+
+  if (limitValue >= 60) {
+    const minutes = limitValue / 60;
+    return `${minutes.toLocaleString(undefined, { maximumFractionDigits: 1 })} Minute${minutes === 1 ? "" : "s"}`;
+  }
+
+  return `${limitValue} Seconds`;
+}
 
 function App() {
   const params = new URLSearchParams(window.location.search);
+  const clientIp = params.get("ip")?.trim() || "";
+  const clientMac = params.get("mac")?.trim() || "";
+  const routerId = Number(
+    params.get("routerId")
+      || params.get("router_id")
+      || (import.meta.env.VITE_ROUTER_ID as string | undefined)
+      || "1",
+  );
 
-  const clientIp = params.get("ip");
-  const clientMac = params.get("mac");
+  const [packages, setPackages] = React.useState<Package[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [submittingId, setSubmittingId] = React.useState<number | null>(null);
+  const [loadError, setLoadError] = React.useState("");
+  const [actionError, setActionError] = React.useState("");
+  const [success, setSuccess] = React.useState("");
+
+  React.useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadPackages() {
+      setLoading(true);
+      setLoadError("");
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/packages/router/${routerId}`, {
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error(`Unable to load packages (${response.status})`);
+        }
+
+        setPackages(await response.json());
+      } catch (loadError) {
+        if (loadError instanceof DOMException && loadError.name === "AbortError") return;
+        setLoadError(loadError instanceof Error ? loadError.message : "Unable to load packages");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    loadPackages();
+    return () => controller.abort();
+  }, [routerId]);
+
+  async function readError(response: Response) {
+    try {
+      const body = await response.json();
+      return body.message || `Request failed (${response.status})`;
+    } catch {
+      return `Request failed (${response.status})`;
+    }
+  }
+
+  async function buyPackage(pkg: Package) {
+    if (!clientIp || !clientMac) {
+      setSuccess("");
+      setActionError("Hotspot IP and MAC parameters were not detected. Open this page from the MikroTik hotspot.");
+      return;
+    }
+
+    setSubmittingId(pkg.id);
+    setActionError("");
+    setSuccess("");
+
+    try {
+      const sessionResponse = await fetch(`${API_BASE_URL}/portal-sessions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientIp,
+          clientMac,
+          routerId,
+          packageId: pkg.id,
+        }),
+      });
+
+      if (!sessionResponse.ok) {
+        throw new Error(await readError(sessionResponse));
+      }
+
+      const session = (await sessionResponse.json()) as PortalSession;
+
+      const activationResponse = await fetch(
+        `${API_BASE_URL}/portal-sessions/${session.id}/activate`,
+        { method: "POST" },
+      );
+
+      if (!activationResponse.ok) {
+        throw new Error(await readError(activationResponse));
+      }
+
+      setSuccess(`${pkg.name} activated successfully. You can now continue to the internet.`);
+    } catch (purchaseError) {
+      setActionError(purchaseError instanceof Error ? purchaseError.message : "Unable to activate the package");
+    } finally {
+      setSubmittingId(null);
+    }
+  }
 
   return (
     <div className="portal">
       <div className="portal-card">
-        <h1>Wi-Fi Portal</h1>
-
-        <p className="subtitle">
-          Select a package to get internet access.
-        </p>
+        <header className="portal-header">
+          <div className="brand-mark" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+          <div>
+            <p className="eyebrow">Guest internet</p>
+            <h1>Choose your access</h1>
+          </div>
+        </header>
 
         <div className="device-info">
-          <h2>Connected Device</h2>
-
+          <div className="device-heading">
+            <h2>Connected device</h2>
+            <span className={clientIp && clientMac ? "status-dot connected" : "status-dot"} />
+          </div>
           <div className="info-row">
-            <span>IP Address</span>
+            <span>IP address</span>
             <strong>{clientIp || "Not detected"}</strong>
           </div>
-
           <div className="info-row">
-            <span>MAC Address</span>
+            <span>MAC address</span>
             <strong>{clientMac || "Not detected"}</strong>
           </div>
         </div>
 
         <div className="packages">
-          <h2>Choose a Package</h2>
-
-          <div className="package">
-            <div>
-              <h3>30 Minutes</h3>
-              <p>Internet access for 30 minutes</p>
-            </div>
-
-            <strong>KES 10</strong>
-
-            <button>Buy</button>
+          <div className="packages-heading">
+            <h2>Available packages</h2>
+            <span>{packages.length} options</span>
           </div>
 
-          <div className="package">
-            <div>
-              <h3>1 Hour</h3>
-              <p>Internet access for 1 hour</p>
+          {loading && (
+            <div className="loading-state" role="status">
+              <span className="spinner" />
+              Loading packages...
             </div>
+          )}
 
-            <strong>KES 20</strong>
-
-            <button>Buy</button>
-          </div>
-
-          <div className="package">
-            <div>
-              <h3>2 Hours</h3>
-              <p>Internet access for 2 hours</p>
+          {!loading && loadError && (
+            <div className="message error-message" role="alert">
+              <span>{loadError}</span>
+              <button type="button" onClick={() => window.location.reload()}>
+                Retry
+              </button>
             </div>
+          )}
 
-            <strong>KES 30</strong>
-
-            <button>Buy</button>
-          </div>
-
-          <div className="package">
-            <div>
-              <h3>24 Hours</h3>
-              <p>Unlimited internet access for 24 hours</p>
+          {!loading && !loadError && packages.length === 0 && (
+            <div className="empty-state">
+              <strong>No packages available</strong>
+              <span>Ask the network administrator to add packages for this router.</span>
             </div>
+          )}
 
-            <strong>KES 100</strong>
+          {!loading && packages.map((pkg) => (
+            <article className="package" key={pkg.id}>
+              <div className="package-main">
+                <div className="package-name-row">
+                  <h3>{pkg.name}</h3>
+                  <span className="package-type">{pkg.type}</span>
+                </div>
+                <p>{formatLimit(pkg.type, pkg.limitValue)} of internet access</p>
+              </div>
+              <div className="package-action">
+                <strong className="package-price">KES {pkg.price.toLocaleString()}</strong>
+                <button
+                  type="button"
+                  onClick={() => buyPackage(pkg)}
+                  disabled={!clientIp || !clientMac || submittingId !== null}
+                  aria-busy={submittingId === pkg.id}
+                >
+                  {submittingId === pkg.id ? (
+                    <>
+                      <span className="button-spinner" />
+                      Activating
+                    </>
+                  ) : "Buy & Connect"}
+                </button>
+              </div>
+            </article>
+          ))}
 
-            <button>Buy</button>
-          </div>
+          {actionError && (
+            <div className="message error-message" role="alert">
+              {actionError}
+            </div>
+          )}
+
+          {success && (
+            <div className="message success-message" role="status">
+              {success}
+            </div>
+          )}
         </div>
       </div>
     </div>
