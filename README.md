@@ -41,6 +41,35 @@ http://localhost:5173/?ip=10.5.50.20&mac=AA:BB:CC:DD:EE:FF&routerId=1
 
 The `routerId` query parameter overrides `VITE_ROUTER_ID`.
 
+## Serving the Page from the Hotspot
+
+A client cannot open `localhost:5173` because `localhost` refers to the client device. Use an address reachable from the hotspot network, for example:
+
+```text
+http://192.168.88.10:5173/?ip=10.5.50.20&mac=AA:BB:CC:DD:EE:FF&routerId=1
+```
+
+Replace `192.168.88.10` with the LAN IP of the computer running Vite.
+
+When the Vite server starts, it binds to `0.0.0.0`. The computer running the frontend must also be allowed by RouterOS IP:
+
+```routeros
+/ip hotspot walled-garden
+add dst-host=192.168.88.10
+```
+
+For production, serve the built frontend on an HTTPS host reachable without captive-portal authentication and add that host to the MikroTik walled garden.
+
+Configure the MikroTik hotspot HTML redirect URL to the frontend address. It should receive at least:
+
+- `ip`
+- `mac`
+- `routerId`
+- `link-login` or `link-login-only`
+- `dst`
+
+After activation, the frontend posts the normalized MAC as both the hotspot username and password to the RouterOS login URL.
+
 ## API Integration
 
 On load, the frontend requests:

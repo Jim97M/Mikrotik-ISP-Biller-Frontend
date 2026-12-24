@@ -50,10 +50,49 @@ function formatLimit(type: Package["type"], limitValue: number) {
   return `${limitValue} Seconds`;
 }
 
+function normalizeMac(clientMac: string) {
+  return clientMac.replace(/[:.-]/g, "").toUpperCase();
+}
+
+function submitHotspotLogin(linkLogin: string, clientMac: string, destination: string) {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = linkLogin;
+
+  const fields: Record<string, string> = {
+    username: normalizeMac(clientMac),
+    password: normalizeMac(clientMac),
+  };
+
+  if (destination) fields.dst = destination;
+
+  Object.entries(fields).forEach(([name, value]) => {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = name;
+    input.value = value;
+    form.appendChild(input);
+  });
+
+  document.body.appendChild(form);
+  form.submit();
+}
+
 function App() {
   const params = new URLSearchParams(window.location.search);
   const clientIp = params.get("ip")?.trim() || "";
   const clientMac = params.get("mac")?.trim() || "";
+  const linkLogin =
+    params.get("link-login")
+    || params.get("link-login-only")
+    || params.get("linkLogin")
+    || params.get("linkLoginOnly")
+    || "";
+  const destination =
+    params.get("dst")
+    || params.get("link-orig")
+    || params.get("dst-link")
+    || "";
   const routerId = Number(
     params.get("routerId")
       || params.get("router_id")
@@ -145,6 +184,9 @@ function App() {
       }
 
       setSuccess(`${pkg.name} activated successfully. You can now continue to the internet.`);
+      if (linkLogin) {
+        window.setTimeout(() => submitHotspotLogin(linkLogin, clientMac, destination), 400);
+      }
     } catch (purchaseError) {
       setActionError(purchaseError instanceof Error ? purchaseError.message : "Unable to activate the package");
     } finally {
