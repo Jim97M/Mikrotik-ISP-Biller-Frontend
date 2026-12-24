@@ -1,0 +1,87 @@
+.portal {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  background: #f5f7fa;
+}
+
+.portal-card {
+  width: 100%;
+  max-width: 700px;
+  background: white;
+  padding: 32px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+}
+
+.portal-card h1 {
+  margin: 0;
+  font-size: 32px;
+}
+
+.subtitle {
+  color: #666;
+  margin-bottom: 30px;
+}
+
+.device-info {
+  background: #f7f8fa;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 30px;
+}
+
+.device-info h2,
+.packages h2 {
+  margin-top: 0;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.info-row:last-child {
+  border-bottom: none;
+}
+
+.package {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px;
+  margin-top: 12px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+}
+
+.package > div {
+  flex: 1;
+}
+
+.package h3 {
+  margin: 0 0 5px;
+}
+
+.package p {
+  margin: 0;
+  color: #666;
+  font-size: 14px;
+}
+
+.package button {
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  background: #111;
+  color: white;
+}
+
+.package button:hover {
+  opacity: 0.85;
+}
