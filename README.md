@@ -68,7 +68,8 @@ Configure the MikroTik hotspot HTML redirect URL to the frontend address. It sho
 - `link-login` or `link-login-only`
 - `dst`
 
-After activation, the frontend posts the normalized MAC as both the hotspot username and password to the RouterOS login URL.
+After activation, the frontend stays on the package page and shows **Continue to the internet**.
+That button posts the normalized MAC as both the hotspot username and password to the RouterOS login URL.
 
 ## API Integration
 
