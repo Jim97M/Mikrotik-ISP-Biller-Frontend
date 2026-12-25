@@ -106,6 +106,7 @@ function App() {
   const [loadError, setLoadError] = React.useState("");
   const [actionError, setActionError] = React.useState("");
   const [success, setSuccess] = React.useState("");
+  const [activated, setActivated] = React.useState(false);
 
   React.useEffect(() => {
     const controller = new AbortController();
@@ -184,9 +185,7 @@ function App() {
       }
 
       setSuccess(`${pkg.name} activated successfully. You can now continue to the internet.`);
-      if (linkLogin) {
-        window.setTimeout(() => submitHotspotLogin(linkLogin, clientMac, destination), 400);
-      }
+      setActivated(true);
     } catch (purchaseError) {
       setActionError(purchaseError instanceof Error ? purchaseError.message : "Unable to activate the package");
     } finally {
@@ -291,6 +290,16 @@ function App() {
             <div className="message success-message" role="status">
               {success}
             </div>
+          )}
+
+          {activated && linkLogin && (
+            <button
+              className="continue-button"
+              type="button"
+              onClick={() => submitHotspotLogin(linkLogin, clientMac, destination)}
+            >
+              Continue to the internet
+            </button>
           )}
         </div>
       </div>
