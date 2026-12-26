@@ -335,6 +335,134 @@
   cursor: pointer;
 }
 
+.payment-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(10, 31, 23, 0.48);
+  backdrop-filter: blur(8px);
+}
+
+.payment-modal {
+  position: relative;
+  width: min(440px, 100%);
+  border-radius: 20px;
+  background: #fff;
+  padding: 28px;
+  box-shadow: 0 30px 80px rgba(12, 42, 31, 0.28);
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.payment-modal h2 {
+  margin: 4px 0 8px;
+  color: #153b2d;
+}
+
+.modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #eef4f1;
+  color: #53665d;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.payment-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 22px;
+  color: #758179;
+  font-size: 14px;
+}
+
+.payment-summary strong {
+  color: #153b2d;
+  white-space: nowrap;
+}
+
+.payment-modal form {
+  display: flex;
+  flex-direction: column;
+}
+
+.payment-modal label {
+  margin-bottom: 8px;
+  color: #263b32;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.payment-modal input {
+  width: 100%;
+  height: 48px;
+  border: 1px solid #cad9d1;
+  border-radius: 10px;
+  padding: 0 14px;
+  color: #263b32;
+  background: #fff;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.payment-modal input:focus {
+  outline: 3px solid rgba(32, 168, 115, 0.15);
+  border-color: #20a873;
+}
+
+.payment-modal small {
+  margin-top: 7px;
+  color: #7a8982;
+  font-size: 12px;
+}
+
+.pay-button {
+  height: 48px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: 11px;
+  background: #174b38;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.modal-error {
+  margin-top: 12px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #fff1f2;
+  color: #9f1239;
+  font-size: 13px;
+}
+
+.payment-progress {
+  min-height: 48px;
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 11px;
+  background: #edf5f1;
+  color: #357a60;
+  font-size: 14px;
+  font-weight: 800;
+}
+
 @keyframes spin {
   to { transform: rotate(360deg); }
 }

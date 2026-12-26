@@ -6,8 +6,10 @@ React and TypeScript captive-portal page for the MikroTik ISP billing system.
 
 - Reads the hotspot device IP and MAC from `?ip=...&mac=...` URL parameters
 - Loads packages from the portal-management backend
+- Opens an M-Pesa payment dialog
 - Supports `TIME` and `DATA` package limits
-- Creates a portal session and activates the selected package
+- Creates a portal session and initiates M-Pesa STK Push
+- Activates through the payment-completed Kafka flow
 - Displays loading, empty, success, and error states
 - Responsive package cards for mobile hotspot clients
 
@@ -32,6 +34,8 @@ Start the portal-management backend on port `8091`, then run:
 npm install
 npm run dev
 ```
+
+Start the payment service on port `8084` so `/api/payments/**` requests are proxied correctly.
 
 Open the page with hotspot parameters:
 
@@ -93,17 +97,33 @@ Content-Type: application/json
 }
 ```
 
-It then immediately activates it:
+It also sends the selected package and phone number to:
 
 ```http
-POST /api/portal-sessions/{sessionId}/activate
+POST /api/payments/stk-push
+Content-Type: application/json
+
+{
+  "phoneNumber": "254712345678",
+  "amount": 20,
+  "packageId": 1,
+  "portalSessionId": 1,
+  "routerId": 1
+}
 ```
 
-Activation creates the RouterOS hotspot user with the normalized MAC address as both username and password.
+The frontend polls:
+
+```http
+GET /api/payments/{paymentId}
+```
+
+Once the payment status is `COMPLETED`, the payment outbox publishes `payment.completed`.
+Portal management consumes the event and creates the RouterOS hotspot user. The frontend then polls the portal session and shows **Continue to the internet**.
 
 ## Payment Note
 
-The current frontend activates a package immediately after session creation because the payment integration is not yet connected. Before production, replace this flow with a verified payment step and call activation only after payment confirmation.
+Do not call `/activate` directly from the frontend in the payment flow. Activation must occur only after a verified M-Pesa callback is converted into a `payment.completed` Kafka event.
 
 ## Build
 

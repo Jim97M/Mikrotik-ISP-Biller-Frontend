@@ -7,8 +7,12 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     proxy: {
+      '/api/payments': {
+        target: process.env.VITE_PAYMENT_API_URL || 'http://localhost:8084',
+        changeOrigin: true,
+      },
       '/api': {
-        target: process.env.VITE_BACKEND_URL || 'http://localhost:8091',
+        target: process.env.VITE_PORTAL_API_URL || 'http://localhost:8091',
         changeOrigin: true,
       },
     },
