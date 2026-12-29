@@ -23,7 +23,10 @@ interface PaymentResponse {
   checkoutRequestId?: string;
 }
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) || "/api";
+const PORTAL_API_BASE_URL =
+  (import.meta.env.VITE_PORTAL_API_BASE_URL as string | undefined) || "/api";
+const PAYMENT_API_BASE_URL =
+  (import.meta.env.VITE_PAYMENT_API_BASE_URL as string | undefined) || "/api/payments";
 
 function formatLimit(type: Package["type"], limitValue: number) {
   if (type === "DATA") {
@@ -126,7 +129,7 @@ function App() {
       setLoadError("");
 
       try {
-        const response = await fetch(`${API_BASE_URL}/packages/router/${routerId}`, {
+        const response = await fetch(`${PORTAL_API_BASE_URL}/packages/router/${routerId}`, {
           signal: controller.signal,
         });
 
@@ -178,7 +181,7 @@ function App() {
     setSuccess("");
 
     try {
-      const sessionResponse = await fetch(`${API_BASE_URL}/portal-sessions`, {
+      const sessionResponse = await fetch(`${PORTAL_API_BASE_URL}/portal-sessions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -195,7 +198,7 @@ function App() {
 
       const session = (await sessionResponse.json()) as PortalSession;
 
-      const paymentResponse = await fetch("/api/payments/stk-push", {
+      const paymentResponse = await fetch(`${PAYMENT_API_BASE_URL}/stk-push`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -230,13 +233,13 @@ function App() {
     for (let attempt = 0; attempt < 60; attempt += 1) {
       await new Promise((resolve) => window.setTimeout(resolve, 3000));
 
-      const paymentResponse = await fetch(`/api/payments/${paymentId}`);
+      const paymentResponse = await fetch(`${PAYMENT_API_BASE_URL}/${paymentId}`);
       if (!paymentResponse.ok) continue;
 
       const payment = (await paymentResponse.json()) as PaymentResponse;
       if (payment.status === "COMPLETED") {
         for (let sessionAttempt = 0; sessionAttempt < 20; sessionAttempt += 1) {
-          const sessionResponse = await fetch(`${API_BASE_URL}/portal-sessions/${sessionId}`);
+          const sessionResponse = await fetch(`${PORTAL_API_BASE_URL}/portal-sessions/${sessionId}`);
           if (sessionResponse.ok) {
             const session = await sessionResponse.json();
             if (session.status === "ACTIVE") {
